@@ -1,0 +1,26 @@
+{
+  "name": "aula-cicd-cadastro-clientes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API didática para aula prática de CI/CD",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "node --experimental-strip-types --test tests/**/*.test.ts",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "fastify": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "eslint": "^9.20.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.24.0"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  }
+}
