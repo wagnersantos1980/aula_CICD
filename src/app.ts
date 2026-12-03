@@ -8,7 +8,8 @@ const dataValida = (valor: string): boolean => {
 };
 
 export const criarAplicacao = (repositorio: ClienteRepository): FastifyPluginAsync => async (app) => {
-  app.get("/health", async (_request, reply) => {
+  app.get("/health", async (request, reply) => {
+    void request;
     try {
       await repositorio.listar();
       return { status: "ok", database: "connected" };
