@@ -98,7 +98,7 @@ npm run build
 npm test
 ```
 
-Os testes de API utilizam um repositório em memória para que sejam rápidos, determinísticos e não dependam de um serviço externo. O ambiente Docker Compose valida a integração real da API com MySQL.
+Os testes de API utilizam um repositório em memória para validar as rotas de forma rápida. O arquivo `tests/mysql.integration.test.mjs` executa testes de integração contra um MySQL real quando `RUN_MYSQL_INTEGRATION=true`; o workflow CI inicia um serviço MySQL e executa também esses testes.
 
 ## 7. API REST
 
@@ -136,9 +136,9 @@ Um pull request executa apenas os gates de qualidade. Uma falha interrompe o job
 
 O workflow utiliza o `GITHUB_TOKEN` automaticamente, com permissão `packages: write`; não é necessário criar PAT para publicar. Na primeira execução, confira a aba **Actions**. Depois, em **Packages** no perfil/organização, localize a imagem.
 
-O nome será semelhante a:
+O nome será semelhante a (a tag SHA gerada pelo workflow tem o prefixo `sha-`):
 ```text
-ghcr.io/USUARIO/aula_cicd:SHA_COMPLETO
+ghcr.io/USUARIO/aula_cicd:sha-SHA_COMPLETO
 ```
 
 Se o pacote ficar privado, configure acesso de leitura no GHCR para a máquina que fará o deploy ou utilize um PAT com `read:packages` guardado de forma segura. Nunca coloque tokens no repositório.
@@ -205,6 +205,8 @@ docker compose -f deploy/compose.production.yml down
 - Staging e produção simulada compartilham o mesmo host Docker, embora usem serviços e volumes distintos.
 - A publicação GHCR exige que Actions esteja habilitado e que as permissões do workflow sejam aceitas.
 - O repositório-base deve ser configurado como Template repository pelo proprietário em **Settings → General → Template repository**.
+
+Consulte também `docs/EXECUCAO_TESTES.md` para diferenciar testes de API, integração MySQL e smoke test.
 
 ## 14. Encerramento e limpeza
 
