@@ -1,83 +1,227 @@
-# Aula prática — Pipelines de CI/CD
+# Aula prática — Pipelines de CI/CD: Cadastro de Clientes
 
-Repositório-base para a disciplina **Integração e Entrega Contínua** — Desenvolvimento de Software Multiplataforma, FATEC Jacareí.
+Repositório-base para a disciplina **Integração e Entrega Contínua**, Curso Superior de Tecnologia em Desenvolvimento de Software Multiplataforma — FATEC Jacareí.
 
-## Objetivo didático
-Construir, testar, empacotar e publicar uma API simples de cadastro de clientes, observando os critérios de qualidade que devem ser atendidos antes da promoção de uma versão.
+> Laboratório educacional. Não utilize dados pessoais reais, senhas reais ou este projeto diretamente em produção.
 
-## Tecnologias
-- Node.js 22 e TypeScript
-- Fastify e API REST
-- Testes automatizados com o test runner nativo do Node.js
-- Docker
+## 1. Objetivo da prática
+
+Implementar uma API REST, executar testes automatizados, aplicar critérios de qualidade, construir uma imagem Docker, publicar a imagem no GitHub Container Registry (GHCR) e promover uma mesma versão entre ambientes de homologação (staging) e produção simulada.
+
+## 2. Tecnologias
+
+- Node.js 22, TypeScript e Fastify
+- MySQL 8.4
+- Test runner nativo do Node.js (`node:test`) e Fastify Inject
+- ESLint
+- Docker e Docker Compose
 - GitHub Actions e GitHub Container Registry (GHCR)
+- Portainer CE (opcional, para a etapa de promoção visual)
 
-## Estrutura
+## 3. Arquitetura
+
 ```text
-src/                 Código da API
-tests/               Testes automatizados
-database/            Script SQL inicial
-.github/workflows/   Pipeline de CI
-Dockerfile           Imagem da aplicação
+Aluno → Git push / Pull Request
+          ↓
+   GitHub Actions (CI)
+   ├── ESLint
+   ├── TypeScript build
+   └── testes automatizados
+          ↓ somente se aprovado, push na main
+       GHCR (imagem :SHA)
+          ↓ promoção controlada pelo professor
+       Staging :3001
+          ↓ smoke test / aprovação
+       Produção simulada :3002
 ```
 
-## Pré-requisitos
+O workflow publica imagem apenas após o job de qualidade passar e apenas em push para `main`. A tag SHA identifica imutavelmente o commit. A tag `latest` é auxiliar; para promoção, prefira sempre a tag SHA.
+
+## 4. Pré-requisitos
+
 - Git e conta GitHub
-- Node.js 22+
-- Docker Desktop com suporte a Linux containers
+- Node.js 22 ou superior
+- Docker Desktop com Linux containers e Compose v2
 - VS Code (recomendado)
+- Conta GitHub com acesso ao repositório
 
-## Executar localmente
-1. Clone seu repositório de atividade.
-2. Instale dependências: `npm install`.
-3. Copie `.env.example` para `.env` e ajuste as variáveis.
-4. Execute `npm run dev`.
-5. Acesse `http://localhost:3000/health`.
+## 5. Executar localmente com Docker Compose
 
-> Esta versão inicial usa armazenamento em memória para manter o primeiro exercício simples e executável. O script SQL está disponível como extensão didática para a etapa de persistência com MySQL.
+Na raiz do projeto:
 
-## Testes e qualidade
 ```bash
-npm test
+docker compose up --build -d
+docker compose ps
+```
+
+Aguarde os serviços ficarem saudáveis. A API estará em `http://localhost:3000`.
+
+Verifique:
+```bash
+curl http://localhost:3000/health
+curl http://localhost:3000/clientes
+```
+
+No PowerShell:
+```powershell
+Invoke-RestMethod http://localhost:3000/health
+Invoke-RestMethod http://localhost:3000/clientes
+```
+
+Para encerrar:
+```bash
+docker compose down
+```
+
+Para apagar também os dados do banco (ação destrutiva):
+```bash
+docker compose down -v
+```
+
+## 6. Executar sem Docker
+
+1. Instale Node.js 22.
+2. Copie `.env.example` para `.env`.
+3. Tenha um MySQL 8.4 acessível e execute `database/init.sql`.
+4. Ajuste as variáveis de conexão no `.env`.
+5. Execute:
+
+```bash
+npm install
+npm run dev
+```
+
+Para validar o código:
+```bash
 npm run lint
 npm run build
+npm test
 ```
 
-O pipeline executa instalação reproduzível, lint, testes e compilação. Uma falha em qualquer etapa impede a conclusão bem-sucedida da CI.
+Os testes de API utilizam um repositório em memória para que sejam rápidos, determinísticos e não dependam de um serviço externo. O ambiente Docker Compose valida a integração real da API com MySQL.
 
-## Construir e executar com Docker
-```bash
-docker build -t aula-cicd-api:local .
-docker run --rm -p 3000:3000 aula-cicd-api:local
-```
+## 7. API REST
 
-## Endpoints
-- `GET /health` — verificação básica de disponibilidade
-- `GET /clientes` — lista clientes
-- `POST /clientes` — cadastra cliente
+| Método | Rota | Objetivo | Sucesso |
+|---|---|---|---|
+| GET | /health | Verificar API e conexão com banco | 200 |
+| GET | /clientes | Listar clientes | 200 |
+| GET | /clientes/:id | Consultar cliente | 200 |
+| POST | /clientes | Cadastrar cliente | 201 |
+| DELETE | /clientes/:id | Excluir cliente | 204 |
 
-Exemplo:
+Exemplo de cadastro:
 ```bash
 curl -X POST http://localhost:3000/clientes \
   -H "Content-Type: application/json" \
   -d '{"nome":"Ana Souza","cpf":"12345678901","data_de_nascimento":"1995-04-20"}'
 ```
 
-## Atividade dos alunos
-1. Crie sua cópia do repositório usando **Use this template** (quando habilitado pelo professor) ou faça um Fork.
-2. Clone sua cópia e execute a aplicação localmente.
-3. Execute os testes e identifique o resultado esperado.
-4. Introduza deliberadamente um defeito em uma validação e observe a falha da CI.
-5. Corrija o defeito e confirme a execução bem-sucedida.
-6. Analise o artefato publicado e discuta critérios para promoção a staging e produção.
+Validações: nome com pelo menos dois caracteres, CPF com 11 dígitos numéricos, data existente no formato ISO AAAA-MM-DD e CPF único. A validação do CPF é sintática, não verifica dígitos verificadores. O endpoint não implementa autenticação/autorização.
 
-## Critérios de promoção discutidos na aula
-- Pipeline de CI concluído sem falhas.
-- Testes automatizados aprovados.
-- Build reproduzível.
-- Imagem identificada por tag imutável (SHA do commit).
-- Smoke test da versão implantada aprovado.
-- Aprovação explícita antes da produção.
+## 8. Pipeline e critérios de qualidade
 
-## Observações
-Este repositório é um laboratório didático, não uma aplicação pronta para uso com dados pessoais reais. Não armazene senhas ou segredos no código. Configure segredos no GitHub Actions antes de habilitar publicação de imagens.
+O arquivo `.github/workflows/ci.yml` executa:
+1. Checkout do código.
+2. Configuração do Node.js 22.
+3. Instalação das dependências.
+4. ESLint.
+5. Compilação TypeScript.
+6. Testes automatizados.
+7. Se tudo passar e o evento for push para `main`, construção e publicação no GHCR.
+
+Um pull request executa apenas os gates de qualidade. Uma falha interrompe o job e impede a publicação.
+
+## 9. Habilitar o GHCR e localizar a imagem
+
+O workflow utiliza o `GITHUB_TOKEN` automaticamente, com permissão `packages: write`; não é necessário criar PAT para publicar. Na primeira execução, confira a aba **Actions**. Depois, em **Packages** no perfil/organização, localize a imagem.
+
+O nome será semelhante a:
+```text
+ghcr.io/USUARIO/aula_cicd:SHA_COMPLETO
+```
+
+Se o pacote ficar privado, configure acesso de leitura no GHCR para a máquina que fará o deploy ou utilize um PAT com `read:packages` guardado de forma segura. Nunca coloque tokens no repositório.
+
+## 10. Promoção controlada para staging e produção simulada
+
+Os arquivos `deploy/compose.staging.yml` e `deploy/compose.production.yml` criam ambientes isolados logicamente, com bancos/volumes distintos e portas 3001 e 3002. Ambos devem usar exatamente a mesma tag SHA da imagem aprovada.
+
+No PowerShell, defina variáveis de ambiente antes de executar Compose:
+
+```powershell
+$env:IMAGE="ghcr.io/USUARIO/aula_cicd:SHA_COMPLETO"
+$env:STAGING_DB_PASSWORD="senha-didatica-forte"
+$env:STAGING_MYSQL_ROOT_PASSWORD="outra-senha-didatica"
+docker compose -f deploy/compose.staging.yml up -d
+Invoke-RestMethod http://localhost:3001/health
+```
+
+Após o smoke test e a aprovação do professor:
+```powershell
+$env:PROD_DB_PASSWORD="senha-producao-simulada"
+$env:PROD_MYSQL_ROOT_PASSWORD="outra-senha-producao"
+docker compose -f deploy/compose.production.yml up -d
+Invoke-RestMethod http://localhost:3002/health
+```
+
+Para encerrar cada ambiente:
+```powershell
+docker compose -f deploy/compose.staging.yml down
+docker compose -f deploy/compose.production.yml down
+```
+
+**Portainer CE:** é possível criar duas Stacks apontando para os arquivos Compose. Nesta proposta, a promoção é manual no Portainer CE; não se presume disponibilidade de Stack Webhooks/recursos de Continuous Deployment da edição Business. Staging e produção são ambientes simulados no mesmo Docker Engine, não infraestrutura física independente.
+
+## 11. Atividade orientada para os alunos
+
+1. Use **Use this template** (quando habilitado) para criar um repositório individual, ou faça Fork.
+2. Clone o repositório individual.
+3. Execute a aplicação e confirme `GET /health`.
+4. Execute `npm run lint`, `npm run build` e `npm test`.
+5. Crie uma branch e altere uma regra de validação de forma que um teste falhe.
+6. Abra um Pull Request e observe a CI barrar a alteração.
+7. Corrija o defeito, confirme a aprovação dos gates e faça merge.
+8. Confira a publicação da imagem no GHCR.
+9. Promova a tag SHA para staging, execute o smoke test e registre evidências.
+10. Com autorização, promova a mesma tag para produção simulada.
+11. Explique por que não se deve promover `latest` sem rastreabilidade.
+
+## 12. Evidências de aprendizagem
+
+- Pull Request com execução dos checks.
+- Resultado dos testes automatizados.
+- Link/tag da imagem publicada no GHCR.
+- Evidência do smoke test em staging.
+- Registro da aprovação antes da produção simulada.
+- Identificação da tag SHA usada nos dois ambientes.
+
+## 13. Limitações e segurança
+
+- Banco e API são exemplos didáticos; credenciais do Compose local são exclusivamente para laboratório.
+- Não há autenticação, autorização, proteção contra abuso ou política de retenção.
+- Não utilize CPFs reais. Os exemplos são fictícios.
+- A checagem do CPF verifica apenas 11 dígitos, não sua validade matemática.
+- Staging e produção simulada compartilham o mesmo host Docker, embora usem serviços e volumes distintos.
+- A publicação GHCR exige que Actions esteja habilitado e que as permissões do workflow sejam aceitas.
+- O repositório-base deve ser configurado como Template repository pelo proprietário em **Settings → General → Template repository**.
+
+## 14. Encerramento e limpeza
+
+```bash
+docker compose down
+```
+
+Remova volumes apenas se desejar apagar permanentemente os dados de laboratório:
+```bash
+docker compose down -v
+```
+
+## Referências oficiais
+
+- Node.js Test Runner: https://nodejs.org/api/test.html
+- Fastify Testing: https://fastify.dev/docs/latest/Guides/Testing/
+- Docker Compose: https://docs.docker.com/compose/
+- GitHub Actions: https://docs.github.com/actions
+- GitHub Container Registry: https://docs.github.com/packages/working-with-a-github-packages-registry/working-with-the-container-registry
+- Portainer: https://docs.portainer.io/
