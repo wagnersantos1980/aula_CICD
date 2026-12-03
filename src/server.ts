@@ -1,53 +1,36 @@
+import "dotenv/config";
 import Fastify from "fastify";
-
-type Cliente = {
-  id: number;
-  nome: string;
-  cpf: string;
-  data_de_nascimento: string;
-};
-
-const app = Fastify({ logger: true });
-const clientes: Cliente[] = [];
-let proximoId = 1;
-
-app.get("/health", async () => ({
-  status: "ok",
-  service: "cadastro-clientes-api"
-}));
-
-app.get("/clientes", async () => clientes);
-
-app.post<{ Body: Omit<Cliente, "id"> }>("/clientes", async (request, reply) => {
-  const { nome, cpf, data_de_nascimento } = request.body;
-
-  if (!nome?.trim() || !/^\d{11}$/.test(cpf) || !/^\d{4}-\d{2}-\d{2}$/.test(data_de_nascimento)) {
-    return reply.code(400).send({
-      erro: "Informe nome, CPF com 11 dígitos e data no formato AAAA-MM-DD."
-    });
-  }
-
-  if (clientes.some((cliente) => cliente.cpf === cpf)) {
-    return reply.code(409).send({ erro: "CPF já cadastrado." });
-  }
-
-  const novoCliente: Cliente = {
-    id: proximoId++,
-    nome: nome.trim(),
-    cpf,
-    data_de_nascimento
-  };
-
-  clientes.push(novoCliente);
-  return reply.code(201).send(novoCliente);
-});
+import mysql from "mysql2/promise";
+import { criarAplicacao } from "./app.js";
+import { MySqlClienteRepository } from "./repositories/mysql-cliente-repository.js";
 
 const iniciar = async (): Promise<void> => {
+  const pool = mysql.createPool({
+    host: process.env.DB_HOST ?? "127.0.0.1",
+    port: Number(process.env.DB_PORT ?? 3306),
+    user: process.env.DB_USER ?? "app",
+    password: process.env.DB_PASSWORD ?? "app_dev_password",
+    database: process.env.DB_NAME ?? "cadastro_clientes",
+    waitForConnections: true,
+    connectionLimit: 10,
+    dateStrings: true
+  });
+
+  const app = Fastify({ logger: true });
+  await app.register(criarAplicacao(new MySqlClienteRepository(pool)));
+
   const porta = Number(process.env.PORT ?? 3000);
   await app.listen({ port: porta, host: "0.0.0.0" });
+
+  const encerrar = async (): Promise<void> => {
+    await app.close();
+    await pool.end();
+  };
+  process.on("SIGINT", () => void encerrar());
+  process.on("SIGTERM", () => void encerrar());
 };
 
 iniciar().catch((erro: unknown) => {
-  app.log.error(erro);
+  console.error("Falha ao iniciar a API:", erro);
   process.exit(1);
 });
