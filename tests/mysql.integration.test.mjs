@@ -47,6 +47,7 @@ before({ skip: !habilitado }, async () => {
       return result.affectedRows > 0;
     }
   }));
+  await app.ready();
 });
 
 after({ skip: !habilitado }, async () => {
