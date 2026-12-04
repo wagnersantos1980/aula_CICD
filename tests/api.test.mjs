@@ -33,6 +33,17 @@ test("GET /health informa disponibilidade", async () => {
   assert.equal(resposta.json().status, "ok");
 });
 
+test("GET /sobre retorna informações da aplicação", async () => {
+  const resposta = await app.inject({ method: "GET", url: "/sobre" });
+
+  assert.equal(resposta.statusCode, 200);
+  assert.deepEqual(resposta.json(), {
+    aplicacao: "Cadastro de Clientes",
+    disciplina: "Integracao e Entrega Continua",
+    versao: "1.0.1"
+  });
+});
+
 test("POST /clientes cadastra e retorna HTTP 201", async () => {
   const resposta = await app.inject({
     method: "POST", url: "/clientes",
