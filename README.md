@@ -141,7 +141,7 @@ O nome será semelhante a (a tag SHA gerada pelo workflow tem o prefixo `sha-`):
 ghcr.io/USUARIO/aula_cicd:sha-SHA_COMPLETO
 ```
 
-Se o pacote ficar privado, configure acesso de leitura no GHCR para a máquina que fará o deploy ou utilize um PAT com `read:packages` guardado de forma segura. Nunca coloque tokens no repositório.
+Se o pacote ficar privado, a máquina de implantação precisa autenticar-se no GHCR antes de baixar a imagem. Crie um **PAT classic** com apenas `read:packages`, confirme que a conta tem permissão de leitura no pacote e execute `docker login ghcr.io --username SEU_USUARIO_GITHUB` no host; informe o token quando o Docker solicitar a senha. Depois valide com `docker pull ghcr.io/USUARIO/aula_cicd:sha-SHA_COMPLETO`. Não coloque o token no Compose, `.env`, scripts versionados ou em variáveis dos containers. Em Docker Desktop, use o armazenamento seguro de credenciais do sistema; em servidores, configure um credential helper/store. O `GITHUB_TOKEN` do workflow serve para a publicação e não deve ser reutilizado no host. Consulte [`docs/ACESSO_GHCR_DEPLOY.md`](docs/ACESSO_GHCR_DEPLOY.md) para o procedimento completo em Windows/Linux e os comandos de implantação.
 
 ## 10. Promoção controlada para staging e produção simulada
 
